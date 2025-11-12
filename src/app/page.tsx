@@ -6,8 +6,10 @@ import { generateColorPalette, generateAccentPalette, generateGrayPalette } from
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import Color from "colorjs.io";
-import { Plus, Palette, FileText } from "lucide-react";
+import { Plus, Palette, FileText, ChevronDown, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SavedPalettesSidebar } from "@/components/SavedPalettesSidebar";
 
 interface ColorPaletteItem {
   id: string;
@@ -19,6 +21,7 @@ interface ColorPaletteItem {
 const COLOR_NAMES = [
   "Accent",
   "Primary",
+  "Neutral",
   "Secondary",
   "Secondary-Alt",
   "Graphic-1",
@@ -31,7 +34,7 @@ const COLOR_NAMES = [
 ];
 
 function getColorName(index: number): string {
-  return COLOR_NAMES[index] || `Graphic-${index - 3}`;
+  return COLOR_NAMES[index] || `Graphic-${index - 4}`;
 }
 
 export default function Home() {
@@ -43,9 +46,26 @@ export default function Home() {
     { id: "primary", color: "#8B8D98", name: "Primary", palette: null },
   ]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [exportPopoverOpen, setExportPopoverOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [savedPalettes, setSavedPalettes] = useState<Array<{
+    id: string;
+    name: string;
+    colorPalettes: Array<{ id: string; color: string; name: string }>;
+    createdAt: number;
+  }>>([]);
 
   useEffect(() => {
     setMounted(true);
+    // Load saved palettes from localStorage
+    const saved = localStorage.getItem("savedColorPalettes");
+    if (saved) {
+      try {
+        setSavedPalettes(JSON.parse(saved));
+      } catch (error) {
+        console.error("Error loading saved palettes:", error);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -165,6 +185,427 @@ export default function Home() {
     setDraggedIndex(null);
   };
 
+  const handleExportSemantics = async () => {
+    // Static semantic tokens that don't change (info, error, success, utility, warning)
+    const staticSemantics = {
+      info: {
+        solid: { $type: "color", $value: "{colors.cyan.9}" },
+        border: { $type: "color", $value: "{colors.cyan.6}" },
+        "solid-2": { $type: "color", $value: "{colors.cyan.10}" },
+        "border-2": { $type: "color", $value: "{colors.cyan.7}" },
+        "border-3": { $type: "color", $value: "{colors.cyan.8}" },
+        "canvas-bg": { $type: "color", $value: "{colors.cyan.1}" },
+        foreground: { $type: "color", $value: "{colors.cyan.12}" },
+        "canvas-bg-2": { $type: "color", $value: "{colors.cyan.2}" },
+        "solid-alpha": { $type: "color", $value: "{colorsA.cyanA.9}" },
+        "border-alpha": { $type: "color", $value: "{colorsA.cyanA.6}" },
+        "solid-2-alpha": { $type: "color", $value: "{colorsA.cyanA.10}" },
+        "border-2-alpha": { $type: "color", $value: "{colorsA.cyanA.7}" },
+        "border-3-alpha": { $type: "color", $value: "{colorsA.cyanA.8}" },
+        "interactive-bg": { $type: "color", $value: "{colors.cyan.3}" },
+        "solid-inverted": { $type: "color", $value: "{colorsDark.cyanDark.9}" },
+        "border-inverted": { $type: "color", $value: "{colorsDark.cyanDark.6}" },
+        "canvas-bg-alpha": { $type: "color", $value: "{colorsA.cyanA.1}" },
+        "foreground-alpha": { $type: "color", $value: "{colorsA.cyanA.12}" },
+        "interactive-bg-2": { $type: "color", $value: "{colors.cyan.4}" },
+        "interactive-bg-3": { $type: "color", $value: "{colors.cyan.5}" },
+        "solid-2-inverted": { $type: "color", $value: "{colorsDark.cyanDark.10}" },
+        "border-2-inverted": { $type: "color", $value: "{colorsDark.cyanDark.7}" },
+        "border-3-inverted": { $type: "color", $value: "{colorsDark.cyanDark.8}" },
+        "canvas-bg-2-alpha": { $type: "color", $value: "{colorsA.cyanA.2}" },
+        "foreground-subtle": { $type: "color", $value: "{colors.cyan.11}" },
+        "canvas-bg-inverted": { $type: "color", $value: "{colorsDark.cyanDark.1}" },
+        "foreground-inverted": { $type: "color", $value: "{colorsDark.cyanDark.12}" },
+        "canvas-bg-2-inverted": { $type: "color", $value: "{colorsDark.cyanDark.2}" },
+        "interactive-bg-alpha": { $type: "color", $value: "{colorsA.cyanA.3}" },
+        "solid-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.9}" },
+        "border-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.6}" },
+        "interactive-bg-2-alpha": { $type: "color", $value: "{colorsA.cyanA.4}" },
+        "interactive-bg-3-alpha": { $type: "color", $value: "{colorsA.cyanA.5}" },
+        "solid-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.10}" },
+        "border-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.7}" },
+        "border-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.8}" },
+        "foreground-subtle-alpha": { $type: "color", $value: "{colorsA.cyanA.11}" },
+        "interactive-bg-inverted": { $type: "color", $value: "{colorsDark.cyanDark.3}" },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.1}" },
+        "foreground-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.12}" },
+        "interactive-bg-2-inverted": { $type: "color", $value: "{colorsDark.cyanDark.4}" },
+        "interactive-bg-3-inverted": { $type: "color", $value: "{colorsDark.cyanDark.5}" },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.2}" },
+        "foreground-subtle-inverted": { $type: "color", $value: "{colorsDark.cyanDark.11}" },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.3}" },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.4}" },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.5}" },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: "{colorsDarkA.cyanDarkA.11}" },
+      },
+      text: {
+        subtle: { $type: "color", $value: "{colors.slate.11}" },
+        default: { $type: "color", $value: "{colors.slate.12}" },
+        inverted: { $type: "color", $value: "{colors.slate.1}" },
+        "subtle-inverted": { $type: "color", $value: "{colors.slate.4}" },
+      },
+      error: {
+        solid: { $type: "color", $value: "{colors.red.9}" },
+        border: { $type: "color", $value: "{colors.red.6}" },
+        "solid-2": { $type: "color", $value: "{colors.red.10}" },
+        "border-2": { $type: "color", $value: "{colors.red.7}" },
+        "border-3": { $type: "color", $value: "{colors.red.8}" },
+        "canvas-bg": { $type: "color", $value: "{colors.red.1}" },
+        foreground: { $type: "color", $value: "{colors.red.12}" },
+        "canvas-bg-2": { $type: "color", $value: "{colors.red.2}" },
+        "solid-alpha": { $type: "color", $value: "{colorsA.redA.9}" },
+        "border-alpha": { $type: "color", $value: "{colorsA.redA.6}" },
+        "solid-2-alpha": { $type: "color", $value: "{colorsA.redA.10}" },
+        "border-2-alpha": { $type: "color", $value: "{colorsA.redA.7}" },
+        "border-3-alpha": { $type: "color", $value: "{colorsA.redA.8}" },
+        "interactive-bg": { $type: "color", $value: "{colors.red.3}" },
+        "solid-inverted": { $type: "color", $value: "{colorsDark.redDark.9}" },
+        "border-inverted": { $type: "color", $value: "{colorsDark.redDark.6}" },
+        "canvas-bg-alpha": { $type: "color", $value: "{colorsA.redA.1}" },
+        "foreground-alpha": { $type: "color", $value: "{colorsA.redA.12}" },
+        "interactive-bg-2": { $type: "color", $value: "{colors.red.4}" },
+        "interactive-bg-3": { $type: "color", $value: "{colors.red.5}" },
+        "solid-2-inverted": { $type: "color", $value: "{colorsDark.redDark.10}" },
+        "border-2-inverted": { $type: "color", $value: "{colorsDark.redDark.7}" },
+        "border-3-inverted": { $type: "color", $value: "{colorsDark.redDark.8}" },
+        "canvas-bg-2-alpha": { $type: "color", $value: "{colorsA.redA.2}" },
+        "foreground-subtle": { $type: "color", $value: "{colors.red.11}" },
+        "canvas-bg-inverted": { $type: "color", $value: "{colorsDark.redDark.1}" },
+        "foreground-inverted": { $type: "color", $value: "{colorsDark.redDark.12}" },
+        "canvas-bg-2-inverted": { $type: "color", $value: "{colorsDark.redDark.2}" },
+        "interactive-bg-alpha": { $type: "color", $value: "{colorsA.redA.3}" },
+        "solid-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.9}" },
+        "border-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.6}" },
+        "interactive-bg-2-alpha": { $type: "color", $value: "{colorsA.redA.4}" },
+        "interactive-bg-3-alpha": { $type: "color", $value: "{colorsA.redA.5}" },
+        "solid-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.10}" },
+        "border-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.7}" },
+        "border-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.8}" },
+        "foreground-subtle-alpha": { $type: "color", $value: "{colorsA.redA.11}" },
+        "interactive-bg-inverted": { $type: "color", $value: "{colorsDark.redDark.3}" },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.1}" },
+        "foreground-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.12}" },
+        "interactive-bg-2-inverted": { $type: "color", $value: "{colorsDark.redDark.4}" },
+        "interactive-bg-3-inverted": { $type: "color", $value: "{colorsDark.redDark.5}" },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.2}" },
+        "foreground-subtle-inverted": { $type: "color", $value: "{colorsDark.redDark.11}" },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.3}" },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.4}" },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.5}" },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: "{colorsDarkA.redDarkA.11}" },
+      },
+      success: {
+        solid: { $type: "color", $value: "{colors.green.9}" },
+        border: { $type: "color", $value: "{colors.green.6}" },
+        "solid-2": { $type: "color", $value: "{colors.green.10}" },
+        "border-2": { $type: "color", $value: "{colors.green.7}" },
+        "border-3": { $type: "color", $value: "{colors.green.8}" },
+        "canvas-bg": { $type: "color", $value: "{colors.green.1}" },
+        foreground: { $type: "color", $value: "{colors.green.12}" },
+        "canvas-bg-2": { $type: "color", $value: "{colors.green.2}" },
+        "solid-alpha": { $type: "color", $value: "{colorsA.greenA.9}" },
+        "border-alpha": { $type: "color", $value: "{colorsA.greenA.6}" },
+        "solid-2-alpha": { $type: "color", $value: "{colorsA.greenA.10}" },
+        "border-2-alpha": { $type: "color", $value: "{colorsA.greenA.7}" },
+        "border-3-alpha": { $type: "color", $value: "{colorsA.greenA.8}" },
+        "interactive-bg": { $type: "color", $value: "{colors.green.3}" },
+        "solid-inverted": { $type: "color", $value: "{colorsDark.greenDark.9}" },
+        "border-inverted": { $type: "color", $value: "{colorsDark.greenDark.6}" },
+        "canvas-bg-alpha": { $type: "color", $value: "{colorsA.greenA.1}" },
+        "foreground-alpha": { $type: "color", $value: "{colorsA.greenA.12}" },
+        "interactive-bg-2": { $type: "color", $value: "{colors.green.4}" },
+        "interactive-bg-3": { $type: "color", $value: "{colors.green.5}" },
+        "solid-2-inverted": { $type: "color", $value: "{colorsDark.greenDark.10}" },
+        "border-2-inverted": { $type: "color", $value: "{colorsDark.greenDark.7}" },
+        "border-3-inverted": { $type: "color", $value: "{colorsDark.greenDark.8}" },
+        "canvas-bg-2-alpha": { $type: "color", $value: "{colorsA.greenA.2}" },
+        "foreground-subtle": { $type: "color", $value: "{colors.green.11}" },
+        "canvas-bg-inverted": { $type: "color", $value: "{colorsDark.greenDark.1}" },
+        "foreground-inverted": { $type: "color", $value: "{colorsDark.greenDark.12}" },
+        "canvas-bg-2-inverted": { $type: "color", $value: "{colorsDark.greenDark.2}" },
+        "interactive-bg-alpha": { $type: "color", $value: "{colorsA.greenA.3}" },
+        "solid-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.9}" },
+        "border-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.6}" },
+        "interactive-bg-2-alpha": { $type: "color", $value: "{colorsA.greenA.4}" },
+        "interactive-bg-3-alpha": { $type: "color", $value: "{colorsA.greenA.5}" },
+        "solid-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.10}" },
+        "border-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.7}" },
+        "border-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.8}" },
+        "foreground-subtle-alpha": { $type: "color", $value: "{colorsA.greenA.11}" },
+        "interactive-bg-inverted": { $type: "color", $value: "{colorsDark.greenDark.3}" },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.1}" },
+        "foreground-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.12}" },
+        "interactive-bg-2-inverted": { $type: "color", $value: "{colorsDark.greenDark.4}" },
+        "interactive-bg-3-inverted": { $type: "color", $value: "{colorsDark.greenDark.5}" },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.2}" },
+        "foreground-subtle-inverted": { $type: "color", $value: "{colorsDark.greenDark.11}" },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.3}" },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.4}" },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.5}" },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: "{colorsDarkA.greenDarkA.11}" },
+      },
+      utility: {
+        black: { $type: "color", $value: "{colors.slate.12}" },
+        white: { $type: "color", $value: "{colors.slate.1}" },
+        current: { $type: "color", $value: "currentColor" },
+        transparent: { $type: "color", $value: "transparent" },
+      },
+      warning: {
+        solid: { $type: "color", $value: "{colors.yellow.9}" },
+        border: { $type: "color", $value: "{colors.yellow.6}" },
+        "solid-2": { $type: "color", $value: "{colors.yellow.10}" },
+        "border-2": { $type: "color", $value: "{colors.yellow.7}" },
+        "border-3": { $type: "color", $value: "{colors.yellow.8}" },
+        "canvas-bg": { $type: "color", $value: "{colors.yellow.1}" },
+        foreground: { $type: "color", $value: "{colors.yellow.12}" },
+        "canvas-bg-2": { $type: "color", $value: "{colors.yellow.2}" },
+        "solid-alpha": { $type: "color", $value: "{colorsA.yellowA.9}" },
+        "border-alpha": { $type: "color", $value: "{colorsA.yellowA.6}" },
+        "solid-2-alpha": { $type: "color", $value: "{colorsA.yellowA.10}" },
+        "border-2-alpha": { $type: "color", $value: "{colorsA.yellowA.7}" },
+        "border-3-alpha": { $type: "color", $value: "{colorsA.yellowA.8}" },
+        "interactive-bg": { $type: "color", $value: "{colors.yellow.3}" },
+        "solid-inverted": { $type: "color", $value: "{colorsDark.yellowDark.9}" },
+        "border-inverted": { $type: "color", $value: "{colorsDark.yellowDark.6}" },
+        "canvas-bg-alpha": { $type: "color", $value: "{colorsA.yellowA.1}" },
+        "foreground-alpha": { $type: "color", $value: "{colorsA.yellowA.12}" },
+        "interactive-bg-2": { $type: "color", $value: "{colors.yellow.4}" },
+        "interactive-bg-3": { $type: "color", $value: "{colors.yellow.5}" },
+        "solid-2-inverted": { $type: "color", $value: "{colorsDark.yellowDark.10}" },
+        "border-2-inverted": { $type: "color", $value: "{colorsDark.yellowDark.7}" },
+        "border-3-inverted": { $type: "color", $value: "{colorsDark.yellowDark.8}" },
+        "canvas-bg-2-alpha": { $type: "color", $value: "{colorsA.yellowA.2}" },
+        "foreground-subtle": { $type: "color", $value: "{colors.yellow.11}" },
+        "canvas-bg-inverted": { $type: "color", $value: "{colorsDark.yellowDark.1}" },
+        "foreground-inverted": { $type: "color", $value: "{colorsDark.yellowDark.12}" },
+        "canvas-bg-2-inverted": { $type: "color", $value: "{colorsDark.yellowDark.2}" },
+        "interactive-bg-alpha": { $type: "color", $value: "{colorsA.yellowA.3}" },
+        "solid-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.9}" },
+        "border-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.6}" },
+        "interactive-bg-2-alpha": { $type: "color", $value: "{colorsA.yellowA.4}" },
+        "interactive-bg-3-alpha": { $type: "color", $value: "{colorsA.yellowA.5}" },
+        "solid-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.10}" },
+        "border-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.7}" },
+        "border-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.8}" },
+        "foreground-subtle-alpha": { $type: "color", $value: "{colorsA.yellowA.11}" },
+        "interactive-bg-inverted": { $type: "color", $value: "{colorsDark.yellowDark.3}" },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.1}" },
+        "foreground-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.12}" },
+        "interactive-bg-2-inverted": { $type: "color", $value: "{colorsDark.yellowDark.4}" },
+        "interactive-bg-3-inverted": { $type: "color", $value: "{colorsDark.yellowDark.5}" },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.2}" },
+        "foreground-subtle-inverted": { $type: "color", $value: "{colorsDark.yellowDark.11}" },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.3}" },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.4}" },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.5}" },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: "{colorsDarkA.yellowDarkA.11}" },
+      },
+    };
+
+    // Helper function to create semantic token object for a color
+    const createSemanticToken = (colorName: string) => {
+      const baseName = colorName.toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+      return {
+        solid: { $type: "color", $value: `{colors.${baseName}.9}` },
+        border: { $type: "color", $value: `{colors.${baseName}.6}` },
+        "solid-2": { $type: "color", $value: `{colors.${baseName}.10}` },
+        "border-2": { $type: "color", $value: `{colors.${baseName}.7}` },
+        "border-3": { $type: "color", $value: `{colors.${baseName}.8}` },
+        "canvas-bg": { $type: "color", $value: `{colors.${baseName}.1}` },
+        foreground: { $type: "color", $value: `{colors.${baseName}.12}` },
+        "canvas-bg-2": { $type: "color", $value: `{colors.${baseName}.2}` },
+        "solid-alpha": { $type: "color", $value: `{colorsA.${baseName}A.9}` },
+        "border-alpha": { $type: "color", $value: `{colorsA.${baseName}A.6}` },
+        "solid-2-alpha": { $type: "color", $value: `{colorsA.${baseName}A.10}` },
+        "border-2-alpha": { $type: "color", $value: `{colorsA.${baseName}A.7}` },
+        "border-3-alpha": { $type: "color", $value: `{colorsA.${baseName}A.8}` },
+        "interactive-bg": { $type: "color", $value: `{colors.${baseName}.3}` },
+        "solid-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.9}` },
+        "border-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.6}` },
+        "canvas-bg-alpha": { $type: "color", $value: `{colorsA.${baseName}A.1}` },
+        "foreground-alpha": { $type: "color", $value: `{colorsA.${baseName}A.12}` },
+        "interactive-bg-2": { $type: "color", $value: `{colors.${baseName}.4}` },
+        "interactive-bg-3": { $type: "color", $value: `{colors.${baseName}.5}` },
+        "solid-2-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.10}` },
+        "border-2-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.7}` },
+        "border-3-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.8}` },
+        "canvas-bg-2-alpha": { $type: "color", $value: `{colorsA.${baseName}A.2}` },
+        "foreground-subtle": { $type: "color", $value: `{colors.${baseName}.11}` },
+        "canvas-bg-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.1}` },
+        "foreground-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.12}` },
+        "canvas-bg-2-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.2}` },
+        "interactive-bg-alpha": { $type: "color", $value: `{colorsA.${baseName}A.3}` },
+        "solid-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.9}` },
+        "border-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.6}` },
+        "interactive-bg-2-alpha": { $type: "color", $value: `{colorsA.${baseName}A.4}` },
+        "interactive-bg-3-alpha": { $type: "color", $value: `{colorsA.${baseName}A.5}` },
+        "solid-2-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.10}` },
+        "border-2-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.7}` },
+        "border-3-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.8}` },
+        "foreground-subtle-alpha": { $type: "color", $value: `{colorsA.${baseName}A.11}` },
+        "interactive-bg-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.3}` },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.1}` },
+        "foreground-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.12}` },
+        "interactive-bg-2-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.4}` },
+        "interactive-bg-3-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.5}` },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.2}` },
+        "foreground-subtle-inverted": { $type: "color", $value: `{colorsDark.${baseName}Dark.11}` },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.3}` },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.4}` },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.5}` },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: `{colorsDarkA.${baseName}DarkA.11}` },
+      };
+    };
+
+    // Helper function to create white semantic token object
+    const createWhiteSemanticToken = () => {
+      return {
+        solid: { $type: "color", $value: "#FFFFFF" },
+        border: { $type: "color", $value: "#FFFFFF" },
+        "solid-2": { $type: "color", $value: "#FFFFFF" },
+        "border-2": { $type: "color", $value: "#FFFFFF" },
+        "border-3": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg": { $type: "color", $value: "#FFFFFF" },
+        foreground: { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-2": { $type: "color", $value: "#FFFFFF" },
+        "solid-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-alpha": { $type: "color", $value: "#FFFFFF" },
+        "solid-2-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-2-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-3-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg": { $type: "color", $value: "#FFFFFF" },
+        "solid-inverted": { $type: "color", $value: "#FFFFFF" },
+        "border-inverted": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-2": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-3": { $type: "color", $value: "#FFFFFF" },
+        "solid-2-inverted": { $type: "color", $value: "#FFFFFF" },
+        "border-2-inverted": { $type: "color", $value: "#FFFFFF" },
+        "border-3-inverted": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-2-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-subtle": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-inverted": { $type: "color", $value: "#FFFFFF" },
+        "foreground-inverted": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-2-inverted": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-alpha": { $type: "color", $value: "#FFFFFF" },
+        "solid-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-2-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-3-alpha": { $type: "color", $value: "#FFFFFF" },
+        "solid-2-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-2-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "border-3-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-subtle-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-inverted": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-2-inverted": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-3-inverted": { $type: "color", $value: "#FFFFFF" },
+        "canvas-bg-2-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-subtle-inverted": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-2-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "interactive-bg-3-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+        "foreground-subtle-inverted-alpha": { $type: "color", $value: "#FFFFFF" },
+      };
+    };
+
+    // Map generated colors to semantic tokens
+    const dynamicSemantics: Record<string, any> = {};
+
+    // Map colors based on their position/name
+    colorPalettes.forEach((item, index) => {
+      const colorName = item.name.toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+      
+      if (index === 0) {
+        // First color (Accent) -> accent semantic only
+        dynamicSemantics.accent = createSemanticToken(item.name);
+      } else if (index === 1) {
+        // Second color (Primary) -> primary semantic
+        dynamicSemantics.primary = createSemanticToken(item.name);
+      } else if (index === 2) {
+        // Third color (Neutral) -> neutral semantic
+        dynamicSemantics.neutral = createSemanticToken(item.name);
+      } else if (index === 3) {
+        // Fourth color (Secondary) -> secondary semantic
+        dynamicSemantics.secondary = createSemanticToken(item.name);
+      } else if (index === 4) {
+        // Fifth color (Secondary-Alt) -> secondary-alt semantic
+        dynamicSemantics["secondary-alt"] = createSemanticToken(item.name);
+      } else if (index >= 5 && index <= 11) {
+        // Graphic colors (Graphic-1 through Graphic-7)
+        // Index 5 = Graphic-1, Index 6 = Graphic-2, etc.
+        const graphicIndex = index - 4; // Graphic-1 is at index 5 (5-4=1)
+        dynamicSemantics[`graphic-${graphicIndex}`] = createSemanticToken(item.name);
+      }
+    });
+
+    // Fill missing graphic colors with white tokens
+    // Graphic colors are Graphic-1 through Graphic-7 (indices 1-7)
+    for (let graphicIndex = 1; graphicIndex <= 7; graphicIndex++) {
+      const expectedPaletteIndex = graphicIndex + 4; // Graphic-1 is at palette index 5 (after Neutral)
+      if (!colorPalettes[expectedPaletteIndex]) {
+        // This graphic color wasn't generated, use white
+        dynamicSemantics[`graphic-${graphicIndex}`] = createWhiteSemanticToken();
+      }
+    }
+
+    // Combine static and dynamic semantics
+    const semantics = {
+      ...staticSemantics,
+      ...dynamicSemantics,
+    };
+
+    const exportData = {
+      $schema: "https://tokens.studio/schemas/2.0/tokens.json",
+      semantics,
+    };
+
+    const json = JSON.stringify(exportData, null, 4);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "semantic-tokens.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSavePalette = (name: string) => {
+    const newPalette = {
+      id: `palette-${Date.now()}`,
+      name,
+      colorPalettes: colorPalettes.map((item) => ({
+        id: item.id,
+        color: item.color,
+        name: item.name,
+      })),
+      createdAt: Date.now(),
+    };
+
+    const updated = [...savedPalettes, newPalette];
+    setSavedPalettes(updated);
+    localStorage.setItem("savedColorPalettes", JSON.stringify(updated));
+  };
+
+  const handleLoadPalette = (palette: typeof savedPalettes[0]) => {
+    // Restore the color palettes
+    const restoredPalettes: ColorPaletteItem[] = palette.colorPalettes.map((item, index) => ({
+      ...item,
+      name: getColorName(index), // Ensure names match the order
+      palette: null, // Will be regenerated by useEffect
+    }));
+    setColorPalettes(restoredPalettes);
+    setSidebarOpen(false);
+  };
+
+  const handleDeletePalette = (id: string) => {
+    const updated = savedPalettes.filter((p) => p.id !== id);
+    setSavedPalettes(updated);
+    localStorage.setItem("savedColorPalettes", JSON.stringify(updated));
+  };
+
   const handleExportJSON = async () => {
     const exportData: {
       colors: Record<string, Record<string, { $type: string; $value: string }>>;
@@ -252,6 +693,41 @@ export default function Home() {
       }
     }
 
+    // Add missing Graphic colors (Graphic-1 through Graphic-7) as white
+    // Graphic colors are at indices 5-11 (after Accent, Primary, Neutral, Secondary, Secondary-Alt)
+    for (let graphicIndex = 1; graphicIndex <= 7; graphicIndex++) {
+      const expectedPaletteIndex = graphicIndex + 4; // Graphic-1 is at palette index 5
+      const graphicName = `graphic-${graphicIndex}`;
+      
+      // Check if this graphic color exists by name (case-insensitive, handles spaces/hyphens)
+      const exists = colorPalettes.some((item) => {
+        const itemName = item.name.toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+        const expectedName = graphicName.toLowerCase().replace(/-/g, "");
+        return itemName === expectedName;
+      });
+
+      if (!exists) {
+        // Create white color scales for all 12 steps
+        const whiteScale: Record<string, { $type: string; $value: string }> = {};
+        const whiteAlphaScale: Record<string, { $type: string; $value: string }> = {};
+        const whiteDarkScale: Record<string, { $type: string; $value: string }> = {};
+        const whiteDarkAlphaScale: Record<string, { $type: string; $value: string }> = {};
+
+        for (let i = 0; i < 12; i++) {
+          const step = (i + 1).toString();
+          whiteScale[step] = { $type: "color", $value: "#FFFFFF" };
+          whiteAlphaScale[step] = { $type: "color", $value: "#FFFFFF" };
+          whiteDarkScale[step] = { $type: "color", $value: "#FFFFFF" };
+          whiteDarkAlphaScale[step] = { $type: "color", $value: "#FFFFFF" };
+        }
+
+        exportData.colors[graphicName] = whiteScale;
+        exportData.colorsA[`${graphicName}A`] = whiteAlphaScale;
+        exportData.colorsDark[`${graphicName}Dark`] = whiteDarkScale;
+        exportData.colorsDarkA[`${graphicName}DarkA`] = whiteDarkAlphaScale;
+      }
+    }
+
     const json = JSON.stringify(exportData, null, 4);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -268,18 +744,41 @@ export default function Home() {
 
   return (
     <main
-      className="min-h-screen flex flex-col"
+      className="min-h-screen flex flex-col relative"
       style={{ backgroundColor: backgroundColor }}
     >
+      {/* Sidebar */}
+      <SavedPalettesSidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        savedPalettes={savedPalettes}
+        onLoadPalette={handleLoadPalette}
+        onDeletePalette={handleDeletePalette}
+        onSavePalette={handleSavePalette}
+        currentPalettes={colorPalettes.map((item) => ({
+          id: item.id,
+          color: item.color,
+          name: item.name,
+        }))}
+      />
+
       {/* Header */}
       <div className="sticky top-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 border-b border-black/[0.03] dark:border-white/[0.03] px-2 pt-3 pb-2">
-        <div className="max-w-2xl mx-auto flex justify-center">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            title="Saved Palettes"
+          >
+            <Bookmark className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
+          </button>
           <ThemeToggle onThemeChange={handleThemeChange} />
+          <div className="w-9" /> {/* Spacer for centering */}
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className={`flex-1 overflow-y-auto px-6 py-6 transition-all duration-300 ${sidebarOpen ? "lg:ml-80" : ""}`}>
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Title Section */}
           <div className="text-center flex flex-col gap-0.5">
@@ -336,13 +835,41 @@ export default function Home() {
             <Palette className="w-5 h-5 opacity-75" />
             <span className="text-sm font-medium">Generate swatches</span>
           </Button>
-          <Button
-            onClick={handleExportJSON}
-            className="flex-1 flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-gray-12 dark:bg-grayDark-12 text-white shadow-sm hover:opacity-90"
-          >
-            <FileText className="w-5 h-5 opacity-75" />
-            <span className="text-sm font-medium">Export JSON</span>
-          </Button>
+          <Popover open={exportPopoverOpen} onOpenChange={setExportPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button className="flex-1 flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-gray-12 dark:bg-grayDark-12 text-white shadow-sm hover:opacity-90">
+                <FileText className="w-5 h-5 opacity-75" />
+                <span className="text-sm font-medium">Export Palette</span>
+                <ChevronDown className="w-4 h-4 opacity-75" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent 
+              className="w-auto p-1 rounded-2xl shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05),0px_16px_24px_0px_rgba(0,0,0,0.05),0px_4px_16px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.05)] bg-white dark:bg-grayDark-1 border-0" 
+              align="end"
+            >
+              <div className="flex flex-col gap-px">
+                <button
+                  onClick={() => {
+                    handleExportJSON();
+                    setExportPopoverOpen(false);
+                  }}
+                  className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
+                >
+                  <span className="px-1">JSON primitives</span>
+                  <div className="w-7 h-7 opacity-0"></div>
+                </button>
+                <button
+                  onClick={() => {
+                    handleExportSemantics();
+                    setExportPopoverOpen(false);
+                  }}
+                  className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
+                >
+                  <span className="px-1">JSON semantic tokens</span>
+                </button>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
     </main>
