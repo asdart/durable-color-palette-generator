@@ -17,7 +17,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.className} bg-gray-1 text-gray-12 dark:bg-grayDark-1 dark:text-grayDark-12`}
+        className={`${inter.className} text-gray-12 dark:text-grayDark-12`}
       >
         <Providers>{children}</Providers>
       </body>

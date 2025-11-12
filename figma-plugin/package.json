@@ -1,0 +1,23 @@
+{
+  "name": "radix-color-generator-plugin",
+  "version": "1.0.0",
+  "description": "Figma plugin for generating Radix color palettes",
+  "scripts": {
+    "build": "node build.js",
+    "build:code": "node build.js",
+    "build:ui": "node build.js",
+    "watch": "node build.js --watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.88.0",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.19.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@radix-ui/colors": "^3.0.0",
+    "colorjs.io": "^0.5.2",
+    "bezier-easing": "^2.1.0"
+  }
+}
+

@@ -37,21 +37,22 @@ const ColorPicker = forwardRef<
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild disabled={disabled} onBlur={onBlur}>
-        <Button
+        <button
           {...props}
-          className={cn("block", className)}
+          type="button"
+          className={cn("block rounded-xl border border-black/10 dark:border-white/10", className)}
           name={name}
           onClick={() => {
             setOpen(true);
           }}
-          size="icon"
           style={{
             backgroundColor: localValue || "#FFFFFF",
+            width: "28px",
+            height: "28px",
           }}
-          variant="outline"
         >
-          <div />
-        </Button>
+          <span className="sr-only">Pick color</span>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-full bg-grayDark-3 border-grayDark-6">
         <HexColorPicker color={localValue} onChange={handleColorChange} />

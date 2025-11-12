@@ -1,5 +1,7 @@
 # radix-custom-color
 [radix-custom-color.vercel.app](https://radix-custom-color.vercel.app/)  
+[GitHub Repository](https://github.com/asdart/durable-color-palette-generator)
+
 A app that generates custom color palettes following the Radix UI color scheme.
 
 It is a functional copy of [radix-ui.com/colors/custom](https://www.radix-ui.com/colors/custom).  

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Radix Color Generator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue",
+        sans-serif;
+      font-size: 14px;
+      padding: 0;
+      background: var(--figma-color-bg);
+      color: var(--figma-color-text);
+      overflow: hidden;
+    }
+
+    .plugin-container {
+      background: var(--figma-color-bg);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      border-radius: 24px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      backdrop-filter: blur(4px);
+      background: rgba(255, 255, 255, 0.55);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+      padding: 12px 8px 8px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .theme-toggle {
+      display: flex;
+      gap: 2px;
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 12px;
+      padding: 2px;
+    }
+
+    .theme-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(0, 0, 0, 0.55);
+      transition: all 0.2s;
+    }
+
+    .theme-button.active {
+      background: rgba(255, 255, 255, 0.8);
+      color: rgba(0, 0, 0, 0.8);
+    }
+
+    .theme-button:hover:not(.active) {
+      opacity: 0.7;
+    }
+
+    .theme-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .theme-icon svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-section {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 32px;
+      color: rgba(0, 0, 0, 0.8);
+    }
+
+    .subtitle {
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 24px;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .color-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .color-card {
+      background: rgba(0, 0, 0, 0.03);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .color-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .color-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .color-icon svg {
+      width: 16px;
+      height: 17.5px;
+      display: block;
+    }
+
+    .color-swatch-input {
+      width: 28px;
+      height: 28px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      flex-shrink: 0;
+      background: var(--figma-color-bg);
+    }
+
+    input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      cursor: pointer;
+      background: none;
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 12px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-group label {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .input-group input[type="text"] {
+      background: var(--figma-color-bg);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      padding: 4px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: rgba(0, 0, 0, 0.55);
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .input-group input[type="text"]:focus {
+      outline: 2px solid var(--figma-color-border-selected);
+      outline-offset: -1px;
+    }
+
+    .input-group input[type="text"]::placeholder {
+      color: rgba(0, 0, 0, 0.3);
+    }
+
+    .input-group.hex-input {
+      width: 145px;
+    }
+
+    .input-group.name-input {
+      flex: 1;
+    }
+
+    .delete-button {
+      background: rgba(248, 86, 63, 0.2);
+      border: none;
+      border-radius: 12px;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+
+    .delete-button:hover {
+      opacity: 1;
+    }
+
+    .delete-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .delete-icon svg {
+      width: 14px;
+      height: 16px;
+      display: block;
+    }
+
+    .color-palette {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-swatch-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-swatch-preview {
+      width: 28px;
+      height: 28px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+    }
+
+    .color-swatch-label {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .add-color-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(0, 0, 0, 0.55);
+      border-radius: 12px;
+      transition: background 0.2s;
+    }
+
+    .add-color-button:hover {
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .add-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .add-icon svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+
+    .footer {
+      backdrop-filter: blur(4px);
+      background: rgba(255, 255, 255, 0.55);
+      border-top: 1px solid rgba(0, 0, 0, 0.03);
+      padding: 12px;
+      display: flex;
+      gap: 8px;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+
+    .footer-button {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      transition: opacity 0.2s;
+    }
+
+    .footer-button:hover {
+      opacity: 0.8;
+    }
+
+    .footer-button:active {
+      opacity: 0.6;
+    }
+
+    .footer-button.secondary {
+      background: rgba(0, 0, 0, 0.05);
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .footer-button.primary {
+      background: rgba(0, 0, 0, 0.8);
+      color: #ffffff;
+      box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.05);
+      position: relative;
+    }
+
+    .footer-button.primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: 0px -4px 3px 0px inset rgba(0, 0, 0, 0.02),
+                  0px 1px 0px 0px inset rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+    }
+
+    .footer-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      opacity: 0.75;
+    }
+
+    .footer-icon svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .footer-button.secondary .footer-icon {
+      color: rgba(0, 0, 0, 0.55);
+    }
+
+    .footer-button.primary .footer-icon {
+      color: #ffffff;
+    }
+
+    .error {
+      color: var(--figma-color-text-danger);
+      font-size: 11px;
+      margin-top: 8px;
+      padding: 8px;
+      background: var(--figma-color-bg-danger);
+      border-radius: 4px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="plugin-container">
+    <div class="header">
+      <div class="theme-toggle">
+        <button class="theme-button active" id="light-theme">
+          <div class="theme-icon">
+            <svg preserveAspectRatio="none" width="18" height="18" overflow="visible" style="display: block;" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g id="Artwork">
+                <path d="M9 15C9.41421 15 9.75 15.3358 9.75 15.75V17.25C9.75 17.6642 9.41421 18 9 18C8.58579 18 8.25 17.6642 8.25 17.25V15.75C8.25 15.3358 8.58579 15 9 15Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M15.3652 14.3037C15.6577 14.5966 15.658 15.0725 15.3652 15.3652C15.0725 15.658 14.5966 15.6577 14.3037 15.3652L15.3652 14.3037Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M3.69629 13.2422C3.98914 12.9496 4.46499 12.9496 4.75781 13.2422C5.05028 13.5349 5.05011 14.0099 4.75781 14.3027L3.69629 15.3643C3.40346 15.6568 2.92857 15.6568 2.63574 15.3643C2.34304 15.0713 2.34291 14.5956 2.63574 14.3027L3.69629 13.2422Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M13.2432 13.2432C13.5178 12.9686 13.9525 12.9511 14.2471 13.1914L14.3037 13.2432L15.3652 14.3037L14.834 14.834L14.3037 15.3652L13.2432 14.3037L13.1914 14.2471C12.9511 13.9525 12.9686 13.5178 13.2432 13.2432Z" fill="currentColor" fill-opacity="0.8"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M9 4C11.7614 4 14 6.23858 14 9C14 11.7614 11.7614 14 9 14C6.23858 14 4 11.7614 4 9C4 6.23858 6.23858 4 9 4ZM9 5.5C7.067 5.5 5.5 7.067 5.5 9C5.5 10.933 7.067 12.5 9 12.5C10.933 12.5 12.5 10.933 12.5 9C12.5 7.067 10.933 5.5 9 5.5Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M2.25 8.25C2.66421 8.25 3 8.58579 3 9C3 9.41421 2.66421 9.75 2.25 9.75H0.75C0.335786 9.75 0 9.41421 0 9C0 8.58579 0.335786 8.25 0.75 8.25H2.25Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M17.25 8.25C17.6642 8.25 18 8.58579 18 9C18 9.41421 17.6642 9.75 17.25 9.75H15.75C15.3358 9.75 15 9.41421 15 9C15 8.58579 15.3358 8.25 15.75 8.25H17.25Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M4.75781 3.69629C5.05054 3.9892 5.05065 4.46497 4.75781 4.75781C4.46497 5.05065 3.9892 5.05054 3.69629 4.75781L4.75781 3.69629Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M14.3027 2.63574C14.5956 2.34291 15.0713 2.34304 15.3643 2.63574C15.6568 2.92857 15.6568 3.40346 15.3643 3.69629L14.3027 4.75781C14.0099 5.05011 13.5349 5.05028 13.2422 4.75781C12.9496 4.46499 12.9496 3.98914 13.2422 3.69629L14.3027 2.63574Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M2.63574 2.63574C2.91035 2.36114 3.34507 2.34368 3.63965 2.58398L3.69629 2.63574L4.75781 3.69629L4.22656 4.22656L3.69629 4.75781L2.63574 3.69629L2.58398 3.63965C2.34368 3.34507 2.36114 2.91035 2.63574 2.63574Z" fill="currentColor" fill-opacity="0.8"/>
+                <path d="M9 0C9.41421 0 9.75 0.335786 9.75 0.75V2.25C9.75 2.66421 9.41421 3 9 3C8.58579 3 8.25 2.66421 8.25 2.25V0.75C8.25 0.335786 8.58579 0 9 0Z" fill="currentColor" fill-opacity="0.8"/>
+              </g>
+            </svg>
+          </div>
+          <span>Light</span>
+        </button>
+        <button class="theme-button" id="dark-theme">
+          <div class="theme-icon">
+            <svg preserveAspectRatio="none" width="16" height="16" overflow="visible" style="display: block;" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path id="Artwork" d="M4.75 4.37212C4.75 3.55003 4.89324 2.76249 5.1543 2.0313C2.99085 3.08568 1.5 5.30395 1.5 7.87212C1.50004 11.4619 4.41024 14.3721 8 14.3721C10.406 14.3721 12.5022 13.0604 13.624 11.1133C13.0281 11.2804 12.4002 11.3721 11.75 11.3721C7.88381 11.3721 4.75004 8.2383 4.75 4.37212ZM6.25 4.37212C6.25004 7.40987 8.71224 9.87212 11.75 9.87212C12.8009 9.87212 13.7794 9.57275 14.6172 9.05864C14.8779 8.89886 15.2093 8.91374 15.4551 9.09575C15.701 9.27787 15.8114 9.59063 15.7344 9.88677C14.8399 13.3255 11.7235 15.8721 8 15.8721C3.58181 15.8721 3.81409e-05 12.2903 0 7.87212C0 3.95665 2.81267 0.705663 6.52441 0.012745C6.82505 -0.0433557 7.1294 0.0889406 7.29395 0.346729C7.45848 0.604528 7.44995 0.936534 7.27246 1.1856C6.62985 2.08751 6.25 3.18357 6.25 4.37212Z" fill="currentColor" fill-opacity="0.55"/>
+            </svg>
+          </div>
+          <span>Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="title-section">
+        <h1 class="title">Infinity color generator</h1>
+        <p class="subtitle">Website builder color generator</p>
+      </div>
+
+      <div class="color-section">
+        <!-- Accent Color Card -->
+        <div class="color-card" id="accent-color-card">
+          <div class="color-input-row">
+            <div class="color-input-group">
+              <div class="color-icon">
+                <svg preserveAspectRatio="none" width="16" height="18" overflow="visible" style="display: block;" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.59678 0.267381C6.33023 -0.0496722 5.85712 -0.0906106 5.54007 0.175942C5.22301 0.442495 5.18208 0.9156 5.44863 1.23265L6.32015 2.26929L1.01008 6.6093C-0.166965 7.57069 -0.339912 9.30331 0.621048 10.4787L3.58821 14.0739L3.5893 14.0752C4.56035 15.2607 6.31276 15.4234 7.4862 14.4382L13.3722 9.49221C13.5245 9.36423 13.6197 9.18097 13.6369 8.98277C13.6541 8.78456 13.5918 8.58766 13.4638 8.43538L6.59678 0.267381ZM1.95933 7.77073L7.28551 3.41755L11.1389 8.00098H1.74067C1.80209 7.91709 1.87505 7.83955 1.95933 7.77073ZM1.75985 9.50098C1.76689 9.5101 1.77407 9.51915 1.78139 9.52813L1.78235 9.52931L4.74921 13.1241C5.19039 13.6634 5.98733 13.7381 6.52145 13.2896L11.0301 9.50098H1.75985Z" fill="currentColor" fill-opacity="0.55"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M13.3747 11.001C13.603 11.001 13.8189 11.105 13.9612 11.2836C14.144 11.513 14.3424 11.723 14.5593 11.9516L14.5768 11.9701C14.7815 12.1857 15.008 12.4244 15.2104 12.6813C15.6464 13.2348 15.9997 13.9095 15.9997 14.848C15.9997 16.3025 14.8355 17.501 13.3747 17.501C11.9139 17.501 10.7497 16.3025 10.7497 14.848C10.7497 13.9095 11.103 13.2348 11.539 12.6813C11.7414 12.4244 11.9678 12.1858 12.1725 11.9701L12.1901 11.9516C12.407 11.723 12.6054 11.513 12.7882 11.2836C12.9305 11.105 13.1464 11.001 13.3747 11.001ZM12.7174 13.6094C12.4219 13.9846 12.2497 14.3415 12.2497 14.848C12.2497 15.4954 12.7635 16.001 13.3747 16.001C13.9859 16.001 14.4997 15.4954 14.4997 14.848C14.4997 14.3415 14.3275 13.9846 14.032 13.6094C13.8744 13.4093 13.6908 13.2155 13.4713 12.9842L13.3747 12.8823L13.2781 12.9842C13.0585 13.2155 12.875 13.4093 12.7174 13.6094Z" fill="currentColor" fill-opacity="0.55"/>
+                  </g>
+                </svg>
+              </div>
+              <input type="color" id="accent-color-picker" value="#00FFCC" />
+            </div>
+            <div class="input-group hex-input">
+              <label>Accent</label>
+              <input type="text" id="accent-color-input" value="00FFCC" placeholder="Hex code" />
+            </div>
+            <div class="input-group name-input">
+              <label>Color name</label>
+              <input type="text" id="accent-color-name" value="Emerald" placeholder="Ex: Navy blue" />
+            </div>
+            <button class="delete-button" id="delete-accent" style="display: none;">
+              <div class="delete-icon">
+                <svg preserveAspectRatio="none" width="14" height="16" overflow="visible" style="display: block;" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4 3H0.75C0.335786 3 0 3.33579 0 3.75C0 4.16421 0.335786 4.5 0.75 4.5H13.25C13.6642 4.5 14 4.16421 14 3.75C14 3.33579 13.6642 3 13.25 3H10V1.75C10 0.783786 9.21621 0 8.25 0H5.75C4.78379 0 4 0.783786 4 1.75V3ZM5.5 1.75C5.5 1.61221 5.61221 1.5 5.75 1.5H8.25C8.38779 1.5 8.5 1.61221 8.5 1.75V3H5.5V1.75Z" fill="#DA2810"/>
+                    <path d="M2.48757 5.50106C2.90121 5.47928 3.25419 5.79695 3.27596 6.21059L3.64996 13.3155C3.68501 13.9796 4.23328 14.5 4.898 14.5H9.103C9.76698 14.5 10.316 13.9794 10.351 13.3155L10.725 6.21059C10.7468 5.79695 11.0998 5.47928 11.5134 5.50106C11.9271 5.52283 12.2447 5.8758 12.223 6.28944L11.849 13.3944C11.772 14.8546 10.565 16 9.103 16H4.898C3.43474 16 2.22902 14.8544 2.15204 13.3945L1.77803 6.28944C1.75626 5.8758 2.07393 5.52283 2.48757 5.50106Z" fill="#DA2810"/>
+                  </g>
+                </svg>
+              </div>
+            </button>
+          </div>
+          <div class="color-palette" id="accent-palette"></div>
+        </div>
+
+        <!-- Gray Color Card -->
+        <div class="color-card" id="gray-color-card">
+          <div class="color-input-row">
+            <div class="color-input-group">
+              <div class="color-icon">
+                <svg preserveAspectRatio="none" width="16" height="18" overflow="visible" style="display: block;" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.59678 0.267381C6.33023 -0.0496722 5.85712 -0.0906106 5.54007 0.175942C5.22301 0.442495 5.18208 0.9156 5.44863 1.23265L6.32015 2.26929L1.01008 6.6093C-0.166965 7.57069 -0.339912 9.30331 0.621048 10.4787L3.58821 14.0739L3.5893 14.0752C4.56035 15.2607 6.31276 15.4234 7.4862 14.4382L13.3722 9.49221C13.5245 9.36423 13.6197 9.18097 13.6369 8.98277C13.6541 8.78456 13.5918 8.58766 13.4638 8.43538L6.59678 0.267381ZM1.95933 7.77073L7.28551 3.41755L11.1389 8.00098H1.74067C1.80209 7.91709 1.87505 7.83955 1.95933 7.77073ZM1.75985 9.50098C1.76689 9.5101 1.77407 9.51915 1.78139 9.52813L1.78235 9.52931L4.74921 13.1241C5.19039 13.6634 5.98733 13.7381 6.52145 13.2896L11.0301 9.50098H1.75985Z" fill="currentColor" fill-opacity="0.55"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M13.3747 11.001C13.603 11.001 13.8189 11.105 13.9612 11.2836C14.144 11.513 14.3424 11.723 14.5593 11.9516L14.5768 11.9701C14.7815 12.1857 15.008 12.4244 15.2104 12.6813C15.6464 13.2348 15.9997 13.9095 15.9997 14.848C15.9997 16.3025 14.8355 17.501 13.3747 17.501C11.9139 17.501 10.7497 16.3025 10.7497 14.848C10.7497 13.9095 11.103 13.2348 11.539 12.6813C11.7414 12.4244 11.9678 12.1858 12.1725 11.9701L12.1901 11.9516C12.407 11.723 12.6054 11.513 12.7882 11.2836C12.9305 11.105 13.1464 11.001 13.3747 11.001ZM12.7174 13.6094C12.4219 13.9846 12.2497 14.3415 12.2497 14.848C12.2497 15.4954 12.7635 16.001 13.3747 16.001C13.9859 16.001 14.4997 15.4954 14.4997 14.848C14.4997 14.3415 14.3275 13.9846 14.032 13.6094C13.8744 13.4093 13.6908 13.2155 13.4713 12.9842L13.3747 12.8823L13.2781 12.9842C13.0585 13.2155 12.875 13.4093 12.7174 13.6094Z" fill="currentColor" fill-opacity="0.55"/>
+                  </g>
+                </svg>
+              </div>
+              <input type="color" id="gray-color-picker" value="#8B8D98" />
+            </div>
+            <div class="input-group hex-input">
+              <label>Gray</label>
+              <input type="text" id="gray-color-input" value="8B8D98" placeholder="Hex code" />
+            </div>
+            <div class="input-group name-input">
+              <label>Color name</label>
+              <input type="text" id="gray-color-name" value="Gray" placeholder="Ex: Navy blue" />
+            </div>
+            <button class="delete-button" id="delete-gray" style="display: none;">
+              <div class="delete-icon">
+                <svg preserveAspectRatio="none" width="14" height="16" overflow="visible" style="display: block;" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4 3H0.75C0.335786 3 0 3.33579 0 3.75C0 4.16421 0.335786 4.5 0.75 4.5H13.25C13.6642 4.5 14 4.16421 14 3.75C14 3.33579 13.6642 3 13.25 3H10V1.75C10 0.783786 9.21621 0 8.25 0H5.75C4.78379 0 4 0.783786 4 1.75V3ZM5.5 1.75C5.5 1.61221 5.61221 1.5 5.75 1.5H8.25C8.38779 1.5 8.5 1.61221 8.5 1.75V3H5.5V1.75Z" fill="#DA2810"/>
+                    <path d="M2.48757 5.50106C2.90121 5.47928 3.25419 5.79695 3.27596 6.21059L3.64996 13.3155C3.68501 13.9796 4.23328 14.5 4.898 14.5H9.103C9.76698 14.5 10.316 13.9794 10.351 13.3155L10.725 6.21059C10.7468 5.79695 11.0998 5.47928 11.5134 5.50106C11.9271 5.52283 12.2447 5.8758 12.223 6.28944L11.849 13.3944C11.772 14.8546 10.565 16 9.103 16H4.898C3.43474 16 2.22902 14.8544 2.15204 13.3945L1.77803 6.28944C1.75626 5.8758 2.07393 5.52283 2.48757 5.50106Z" fill="#DA2810"/>
+                  </g>
+                </svg>
+              </div>
+            </button>
+          </div>
+          <div class="color-palette" id="gray-palette"></div>
+        </div>
+
+        <!-- Background Color Card -->
+        <div class="color-card" id="bg-color-card" style="display: none;">
+          <div class="color-input-row">
+            <div class="color-input-group">
+              <div class="color-icon">
+                <svg preserveAspectRatio="none" width="16" height="18" overflow="visible" style="display: block;" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.59678 0.267381C6.33023 -0.0496722 5.85712 -0.0906106 5.54007 0.175942C5.22301 0.442495 5.18208 0.9156 5.44863 1.23265L6.32015 2.26929L1.01008 6.6093C-0.166965 7.57069 -0.339912 9.30331 0.621048 10.4787L3.58821 14.0739L3.5893 14.0752C4.56035 15.2607 6.31276 15.4234 7.4862 14.4382L13.3722 9.49221C13.5245 9.36423 13.6197 9.18097 13.6369 8.98277C13.6541 8.78456 13.5918 8.58766 13.4638 8.43538L6.59678 0.267381ZM1.95933 7.77073L7.28551 3.41755L11.1389 8.00098H1.74067C1.80209 7.91709 1.87505 7.83955 1.95933 7.77073ZM1.75985 9.50098C1.76689 9.5101 1.77407 9.51915 1.78139 9.52813L1.78235 9.52931L4.74921 13.1241C5.19039 13.6634 5.98733 13.7381 6.52145 13.2896L11.0301 9.50098H1.75985Z" fill="currentColor" fill-opacity="0.55"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M13.3747 11.001C13.603 11.001 13.8189 11.105 13.9612 11.2836C14.144 11.513 14.3424 11.723 14.5593 11.9516L14.5768 11.9701C14.7815 12.1857 15.008 12.4244 15.2104 12.6813C15.6464 13.2348 15.9997 13.9095 15.9997 14.848C15.9997 16.3025 14.8355 17.501 13.3747 17.501C11.9139 17.501 10.7497 16.3025 10.7497 14.848C10.7497 13.9095 11.103 13.2348 11.539 12.6813C11.7414 12.4244 11.9678 12.1858 12.1725 11.9701L12.1901 11.9516C12.407 11.723 12.6054 11.513 12.7882 11.2836C12.9305 11.105 13.1464 11.001 13.3747 11.001ZM12.7174 13.6094C12.4219 13.9846 12.2497 14.3415 12.2497 14.848C12.2497 15.4954 12.7635 16.001 13.3747 16.001C13.9859 16.001 14.4997 15.4954 14.4997 14.848C14.4997 14.3415 14.3275 13.9846 14.032 13.6094C13.8744 13.4093 13.6908 13.2155 13.4713 12.9842L13.3747 12.8823L13.2781 12.9842C13.0585 13.2155 12.875 13.4093 12.7174 13.6094Z" fill="currentColor" fill-opacity="0.55"/>
+                  </g>
+                </svg>
+              </div>
+              <input type="color" id="bg-color-picker" value="#FFFFFF" />
+            </div>
+            <div class="input-group hex-input">
+              <label>Background</label>
+              <input type="text" id="bg-color-input" value="FFFFFF" placeholder="Hex code" readonly />
+            </div>
+            <div class="input-group name-input">
+              <label>Color name</label>
+              <input type="text" id="bg-color-name" placeholder="Ex: Navy blue" />
+            </div>
+            <button class="delete-button" id="delete-bg">
+              <div class="delete-icon">
+                <svg preserveAspectRatio="none" width="14" height="16" overflow="visible" style="display: block;" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g id="Artwork">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4 3H0.75C0.335786 3 0 3.33579 0 3.75C0 4.16421 0.335786 4.5 0.75 4.5H13.25C13.6642 4.5 14 4.16421 14 3.75C14 3.33579 13.6642 3 13.25 3H10V1.75C10 0.783786 9.21621 0 8.25 0H5.75C4.78379 0 4 0.783786 4 1.75V3ZM5.5 1.75C5.5 1.61221 5.61221 1.5 5.75 1.5H8.25C8.38779 1.5 8.5 1.61221 8.5 1.75V3H5.5V1.75Z" fill="#DA2810"/>
+                    <path d="M2.48757 5.50106C2.90121 5.47928 3.25419 5.79695 3.27596 6.21059L3.64996 13.3155C3.68501 13.9796 4.23328 14.5 4.898 14.5H9.103C9.76698 14.5 10.316 13.9794 10.351 13.3155L10.725 6.21059C10.7468 5.79695 11.0998 5.47928 11.5134 5.50106C11.9271 5.52283 12.2447 5.8758 12.223 6.28944L11.849 13.3944C11.772 14.8546 10.565 16 9.103 16H4.898C3.43474 16 2.22902 14.8544 2.15204 13.3945L1.77803 6.28944C1.75626 5.8758 2.07393 5.52283 2.48757 5.50106Z" fill="#DA2810"/>
+                  </g>
+                </svg>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <button class="add-color-button" id="add-color-button">
+          <div class="add-icon">
+            <svg preserveAspectRatio="none" width="13" height="13" overflow="visible" style="display: block;" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path id="Artwork" d="M5.75 12.25C5.75 12.664 6.086 13 6.5 13C6.914 13 7.25 12.664 7.25 12.25V7.25H12.25C12.664 7.25 13 6.914 13 6.5C13 6.086 12.664 5.75 12.25 5.75H7.25V0.75C7.25 0.336 6.914 0 6.5 0C6.086 0 5.75 0.336 5.75 0.75V5.75H0.75C0.336 5.75 0 6.086 0 6.5C0 6.914 0.336 7.25 0.75 7.25H5.75V12.25Z" fill="currentColor" fill-opacity="0.55"/>
+            </svg>
+          </div>
+          <span>Add color</span>
+        </button>
+      </div>
+
+      <div class="error" id="error-message"></div>
+    </div>
+
+    <div class="footer">
+      <button class="footer-button secondary" id="generate-swatches">
+        <div class="footer-icon">
+          <svg preserveAspectRatio="none" width="14" height="14" overflow="visible" style="display: block;" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g id="Artwork">
+              <path d="M3 11.75C3.41421 11.75 3.75 11.4142 3.75 11C3.75 10.5858 3.41421 10.25 3 10.25C2.58579 10.25 2.25 10.5858 2.25 11C2.25 11.4142 2.58579 11.75 3 11.75Z" fill="currentColor" fill-opacity="0.55"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M6 10.1213V1.75C6 0.783787 5.21621 0 4.25 0H1.75C0.783786 0 0 0.783787 0 1.75V11C0 12.6562 1.34379 14 3 14H12.25C13.2162 14 14 13.2162 14 12.25V9.75C14 8.78379 13.2162 8 12.25 8H11.967C11.5528 8 11.217 8.33579 11.217 8.75C11.217 9.16421 11.5528 9.5 11.967 9.5H12.25C12.3878 9.5 12.5 9.61221 12.5 9.75V12.25C12.5 12.3878 12.3878 12.5 12.25 12.5H5.74262L11.6623 6.58029C12.3457 5.89687 12.3465 4.7884 11.6617 4.10495L9.89433 2.33763C9.21096 1.65425 8.10288 1.65313 7.41942 2.33788L7.21967 2.53763C6.92678 2.83052 6.92678 3.30539 7.21967 3.59829C7.51257 3.89118 7.98744 3.89118 8.28033 3.59829L8.48101 3.39761C8.57759 3.30078 8.73519 3.2998 8.83367 3.39829L10.6024 5.16697C10.6992 5.26354 10.7002 5.42114 10.6017 5.51963L6 10.1213ZM4.5 11C4.5 11.8278 3.82779 12.5 3 12.5C2.17221 12.5 1.5 11.8278 1.5 11V1.75C1.5 1.61221 1.61221 1.5 1.75 1.5H4.25C4.38779 1.5 4.5 1.61221 4.5 1.75V11Z" fill="currentColor" fill-opacity="0.55"/>
+            </g>
+          </svg>
+        </div>
+        <span>Generate swatches</span>
+      </button>
+      <button class="footer-button primary" id="export-json">
+        <div class="footer-icon">
+          <svg preserveAspectRatio="none" width="14" height="16" overflow="visible" style="display: block;" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g id="Artwork">
+              <path d="M3 5.75C3 5.33579 3.33579 5 3.75 5H5.75C6.16421 5 6.5 5.33579 6.5 5.75C6.5 6.16421 6.16421 6.5 5.75 6.5H3.75C3.33579 6.5 3 6.16421 3 5.75Z" fill="currentColor"/>
+              <path d="M3 8.75C3 8.33579 3.33579 8 3.75 8H10.25C10.6642 8 11 8.33579 11 8.75C11 9.16421 10.6642 9.5 10.25 9.5H3.75C3.33579 9.5 3 9.16421 3 8.75Z" fill="currentColor"/>
+              <path d="M3.75 11C3.33579 11 3 11.3358 3 11.75C3 12.1642 3.33579 12.5 3.75 12.5H10.25C10.6642 12.5 11 12.1642 11 11.75C11 11.3358 10.6642 11 10.25 11H3.75Z" fill="currentColor"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M0 2.75C0 1.23079 1.23079 0 2.75 0H8.336C8.79834 0 9.24493 0.182934 9.57396 0.513301L9.57474 0.514086L13.4873 4.42667C13.816 4.75536 14 5.20014 14 5.664V13.25C14 14.7692 12.7692 16 11.25 16H2.75C1.23079 16 0 14.7692 0 13.25V2.75ZM2.75 1.5C2.05921 1.5 1.5 2.05921 1.5 2.75V13.25C1.5 13.9408 2.05921 14.5 2.75 14.5H11.25C11.9408 14.5 12.5 13.9408 12.5 13.25V6.00005H9.75C8.78379 6.00005 8 5.21626 8 4.25005V1.5H2.75ZM9.5 2.56066V4.25005C9.5 4.38784 9.61221 4.50005 9.75 4.50005H11.4394L9.5 2.56066Z" fill="currentColor"/>
+            </g>
+          </svg>
+        </div>
+        <span>Export JSON</span>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="ui.js"></script>
+</body>
+</html>
