@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 16 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Artwork">
+<path d="M4.5 3.75C4.5 3.33579 4.16421 3 3.75 3C3.33579 3 3 3.33579 3 3.75V10.25C3 10.6642 3.33579 11 3.75 11C4.16421 11 4.5 10.6642 4.5 10.25V3.75Z" fill="var(--fill-0, black)" fill-opacity="0.55"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M2.75 0C1.23122 0 0 1.23122 0 2.75V11.25C0 12.7688 1.23122 14 2.75 14H13.25C14.7688 14 16 12.7688 16 11.25V2.75C16 1.23122 14.7688 0 13.25 0H2.75ZM1.5 2.75C1.5 2.05964 2.05964 1.5 2.75 1.5H13.25C13.9404 1.5 14.5 2.05964 14.5 2.75V11.25C14.5 11.9404 13.9404 12.5 13.25 12.5H2.75C2.05964 12.5 1.5 11.9404 1.5 11.25V2.75Z" fill="var(--fill-0, black)" fill-opacity="0.55"/>
+</g>
+</svg>
