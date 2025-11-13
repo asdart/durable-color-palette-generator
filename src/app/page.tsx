@@ -56,7 +56,7 @@ export default function Home() {
   ]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [exportPopoverOpen, setExportPopoverOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true); // Always visible
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [paletteName, setPaletteName] = useState("");
   const [savedPalettes, setSavedPalettes] = useState<Array<{
@@ -763,12 +763,12 @@ export default function Home() {
 
   return (
     <main
-      className="min-h-screen flex flex-col relative"
+      className="min-h-screen flex relative"
       style={{ backgroundColor: backgroundColor }}
     >
-      {/* Sidebar */}
+      {/* Sidebar - Always visible */}
       <SavedPalettesSidebar
-        isOpen={sidebarOpen}
+        isOpen={true}
         onClose={() => setSidebarOpen(false)}
         savedPalettes={savedPalettes}
         onLoadPalette={handleLoadPalette}
@@ -780,6 +780,9 @@ export default function Home() {
           name: item.name,
         }))}
       />
+
+      {/* Main Content Area */}
+             <div className="flex-1 flex flex-col ml-[224px]">
 
       {/* Save Dialog */}
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
@@ -824,115 +827,124 @@ export default function Home() {
         </DialogContent>
       </Dialog>
 
-      {/* Header */}
-      <div className="sticky top-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 border-b border-black/[0.03] dark:border-white/[0.03] px-2 pt-3 pb-2">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-            title="Saved Palettes"
-          >
-            <Bookmark className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
-          </button>
-          <ThemeToggle onThemeChange={handleThemeChange} />
-          <div className="w-9" /> {/* Spacer for centering */}
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className={`flex-1 overflow-y-auto px-6 py-6 transition-all duration-300 ${sidebarOpen ? "lg:ml-[196px]" : ""}`}>
-        <div className="max-w-2xl mx-auto flex flex-col gap-4">
-          {/* Title Section */}
-          <div className="text-center flex flex-col gap-0.5">
-            <h1 className="text-xl font-medium leading-8 text-gray-12 dark:text-grayDark-12">
-              Infinity color generator
-            </h1>
-            <p className="text-base font-normal leading-6 text-gray-11 dark:text-grayDark-11">
-              Website builder color generator
-            </p>
-          </div>
-
-          {/* Color Cards */}
-          <div className="flex flex-col gap-4">
-            {colorPalettes.map((item, index) => (
-              <ColorCard
-                key={item.id}
-                label={getColorName(index)}
-                colorValue={item.color}
-                colorName={item.name}
-                onColorChange={(color) => handleColorChange(item.id, color)}
-                onNameChange={(name) => handleNameChange(item.id, name)}
-                palette={item.palette}
-                showDelete={colorPalettes.length > 1}
-                onDelete={() => handleDeleteColor(item.id)}
-                draggable={true}
-                onDragStart={handleDragStart(index)}
-                onDragOver={handleDragOver(index)}
-                onDrop={handleDrop(index)}
-                isDragging={draggedIndex === index}
-              />
-            ))}
-            {colorPalettes.length < COLOR_NAMES.length && (
-              <button
-                onClick={handleAddColor}
-                className="flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] hover:bg-black/[0.05] dark:hover:bg-white/[0.05] border border-black/10 dark:border-white/10 transition-colors"
+        {/* Header */}
+        <div className="sticky top-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 px-6 pt-3 pb-2">
+          <div className="flex items-center justify-between">
+            {/* Left: Title */}
+            <h2 className="text-sm font-medium text-gray-11 dark:text-grayDark-11">
+              Durable color generator
+            </h2>
+            {/* Center: Theme Toggle */}
+            <div className="absolute left-1/2 -translate-x-1/2">
+              <ThemeToggle onThemeChange={handleThemeChange} />
+            </div>
+            {/* Right: Action Buttons */}
+            <div className="flex gap-2">
+              <Button
+                onClick={handleSaveClick}
+                variant="secondary"
+                className="flex items-center justify-center gap-1 px-4 py-2 rounded-xl bg-gray-100 dark:bg-grayDark-2 text-gray-11 dark:text-grayDark-11 hover:opacity-90 transition-opacity"
+                style={{
+                  borderRadius: "16px",
+                  background: "#F5F5F5",
+                  boxShadow: "0 4px 4px 0 rgba(0, 0, 0, 0.05), 0 -4px 3px 0 rgba(0, 0, 0, 0.03) inset, 0 0 0 1px rgba(0, 0, 0, 0.10), 0 1px 0 0 rgba(255, 255, 255, 0.80) inset"
+                }}
               >
-                <Plus className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
-                <span className="text-sm font-medium text-gray-11 dark:text-grayDark-11">
-                  Add color
-                </span>
-              </button>
-            )}
+                <Save className="w-5 h-5 opacity-75" />
+                <span className="text-sm font-medium">Save palette</span>
+              </Button>
+              <Popover open={exportPopoverOpen} onOpenChange={setExportPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button 
+                    className="flex items-center justify-center gap-1 px-4 py-2 rounded-xl text-white hover:opacity-90 transition-opacity"
+                    style={{
+                      borderRadius: "16px",
+                      background: "rgba(0, 0, 0, 0.80)",
+                      boxShadow: "0 4px 4px 0 rgba(0, 0, 0, 0.05), 0 -4px 3px 0 rgba(0, 0, 0, 0.02) inset, 0 1px 0 0 rgba(255, 255, 255, 0.20) inset"
+                    }}
+                  >
+                    <FileText className="w-5 h-5 opacity-75" />
+                    <span className="text-sm font-medium">Export JSON</span>
+                    <ChevronDown className="w-4 h-4 opacity-75" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent 
+                  className="w-auto p-1 rounded-2xl shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05),0px_16px_24px_0px_rgba(0,0,0,0.05),0px_4px_16px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.05)] bg-white dark:bg-grayDark-1 border-0" 
+                  align="end"
+                >
+                  <div className="flex flex-col gap-px">
+                    <button
+                      onClick={() => {
+                        handleExportJSON();
+                        setExportPopoverOpen(false);
+                      }}
+                      className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
+                    >
+                      <span className="px-1">JSON primitives</span>
+                      <div className="w-7 h-7 opacity-0"></div>
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportSemantics();
+                        setExportPopoverOpen(false);
+                      }}
+                      className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
+                    >
+                      <span className="px-1">JSON semantic tokens</span>
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="sticky bottom-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 border-t border-black/[0.03] dark:border-white/[0.03] px-3 py-3">
-        <div className="max-w-2xl mx-auto flex gap-2">
-          <Button
-            onClick={handleSaveClick}
-            variant="secondary"
-            className="flex-1 flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-gray-11 dark:text-grayDark-11"
-          >
-            <Save className="w-5 h-5 opacity-75" />
-            <span className="text-sm font-medium">Save palette</span>
-          </Button>
-          <Popover open={exportPopoverOpen} onOpenChange={setExportPopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button className="flex-1 flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-gray-12 dark:bg-grayDark-12 text-white shadow-sm hover:opacity-90">
-                <FileText className="w-5 h-5 opacity-75" />
-                <span className="text-sm font-medium">Export Palette</span>
-                <ChevronDown className="w-4 h-4 opacity-75" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent 
-              className="w-auto p-1 rounded-2xl shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05),0px_16px_24px_0px_rgba(0,0,0,0.05),0px_4px_16px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.05)] bg-white dark:bg-grayDark-1 border-0" 
-              align="end"
-            >
-              <div className="flex flex-col gap-px">
+        {/* Main Content */}
+        <div className="flex-1 overflow-y-auto px-6 py-6">
+          <div className="max-w-2xl mx-auto flex flex-col gap-4">
+            {/* Title Section */}
+            <div className="text-center flex flex-col gap-0.5">
+              <h1 className="text-xl font-medium leading-8 text-gray-12 dark:text-grayDark-12">
+                Infinity color generator
+              </h1>
+              <p className="text-base font-normal leading-6 text-gray-11 dark:text-grayDark-11">
+                Website builder color generator
+              </p>
+            </div>
+
+            {/* Color Cards */}
+            <div className="flex flex-col gap-4">
+              {colorPalettes.map((item, index) => (
+                <ColorCard
+                  key={item.id}
+                  label={getColorName(index)}
+                  colorValue={item.color}
+                  colorName={item.name}
+                  onColorChange={(color) => handleColorChange(item.id, color)}
+                  onNameChange={(name) => handleNameChange(item.id, name)}
+                  palette={item.palette}
+                  showDelete={colorPalettes.length > 1}
+                  onDelete={() => handleDeleteColor(item.id)}
+                  draggable={true}
+                  onDragStart={handleDragStart(index)}
+                  onDragOver={handleDragOver(index)}
+                  onDrop={handleDrop(index)}
+                  isDragging={draggedIndex === index}
+                />
+              ))}
+              {colorPalettes.length < COLOR_NAMES.length && (
                 <button
-                  onClick={() => {
-                    handleExportJSON();
-                    setExportPopoverOpen(false);
-                  }}
-                  className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
+                  onClick={handleAddColor}
+                  className="flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] hover:bg-black/[0.05] dark:hover:bg-white/[0.05] border border-black/10 dark:border-white/10 transition-colors"
                 >
-                  <span className="px-1">JSON primitives</span>
-                  <div className="w-7 h-7 opacity-0"></div>
+                  <Plus className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
+                  <span className="text-sm font-medium text-gray-11 dark:text-grayDark-11">
+                    Add color
+                  </span>
                 </button>
-                <button
-                  onClick={() => {
-                    handleExportSemantics();
-                    setExportPopoverOpen(false);
-                  }}
-                  className="flex items-center justify-between min-h-[40px] px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-sm font-medium text-gray-11 dark:text-grayDark-11 transition-colors"
-                >
-                  <span className="px-1">JSON semantic tokens</span>
-                </button>
-              </div>
-            </PopoverContent>
-          </Popover>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </main>

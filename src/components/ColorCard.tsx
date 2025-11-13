@@ -142,12 +142,12 @@ export function ColorCard({
           {palette.scale.map((color, index) => (
             <div key={index} className="flex flex-col gap-2 items-center flex-1">
               <div
-                className="w-full h-6 rounded-lg border border-black/10 dark:border-white/10 flex-shrink-0"
+                className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0"
                 style={{ backgroundColor: color }}
                 title={`${index}: ${color}`}
               />
               <span className="text-xs font-medium text-gray-11 dark:text-grayDark-11 leading-4">
-                {index}
+                {index + 1}
               </span>
             </div>
           ))}
