@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Save, Trash2 } from "lucide-react";
+import { X, Save, Trash2, Palette, HelpCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -49,6 +49,7 @@ export function SavedPalettesSidebar({
 }: SavedPalettesSidebarProps) {
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [paletteName, setPaletteName] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleSaveClick = () => {
     setPaletteName("");
@@ -74,84 +75,115 @@ export function SavedPalettesSidebar({
       />
 
       {/* Sidebar */}
-      <div className="fixed left-0 top-0 h-full w-full sm:w-80 bg-white dark:bg-grayDark-1 border-r border-black/10 dark:border-white/10 z-20 flex flex-col shadow-lg animate-in slide-in-from-left duration-300">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-black/10 dark:border-white/10">
-          <h2 className="text-lg font-medium text-gray-12 dark:text-grayDark-12">
-            Saved Palettes
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-          >
-            <X className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
-          </button>
-        </div>
-
-        {/* Save Button */}
-        <div className="p-4 border-b border-black/10 dark:border-white/10">
-          <Button
-            onClick={handleSaveClick}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gray-12 dark:bg-grayDark-12 text-white hover:opacity-90"
-          >
-            <Save className="w-4 h-4" />
-            <span className="text-sm font-medium">Save Current Palette</span>
-          </Button>
-        </div>
-
-        {/* Saved Palettes List */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {savedPalettes.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-sm text-gray-11 dark:text-grayDark-11">
-                No saved palettes yet
-              </p>
+      <div className="fixed left-0 top-0 h-full w-full sm:w-[196px] bg-white dark:bg-grayDark-1 border-r border-black/[0.05] dark:border-white/[0.05] z-20 flex flex-col shadow-lg animate-in slide-in-from-left duration-300">
+        <div className="flex flex-col justify-between px-3 py-4 h-full">
+          {/* Leading Section */}
+          <div className="flex flex-col gap-4">
+            {/* Topbar */}
+            <div className="flex gap-2 items-center">
+              <div className="flex-1 flex flex-col gap-1">
+                <div className="bg-white dark:bg-grayDark-1 flex items-center px-3 py-1 rounded-xl shrink-0 w-full">
+                  <p className="flex-1 text-sm font-medium leading-5 text-gray-11 dark:text-grayDark-11 truncate">
+                    Durable color generator
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={onClose}
+                className="flex items-center justify-center w-7 h-7 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              >
+                <X className="w-4 h-4 text-gray-11 dark:text-grayDark-11" />
+              </button>
             </div>
-          ) : (
+
+            {/* Search Bar */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-9 dark:text-grayDark-9" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search palette"
+                className="w-full pl-9 pr-3 py-1.5 h-8 text-sm rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-grayDark-1 text-gray-11 dark:text-grayDark-11 placeholder:text-gray-9 dark:placeholder:text-grayDark-9"
+              />
+            </div>
+
+            {/* Saved color palettes section */}
             <div className="flex flex-col gap-2">
-              {savedPalettes.map((palette) => (
-                <div
-                  key={palette.id}
-                  className="p-3 rounded-xl bg-black/3 dark:bg-white/3 border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group"
-                  onClick={() => onLoadPalette(palette)}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-medium text-gray-12 dark:text-grayDark-12 truncate">
-                        {palette.name}
-                      </h3>
-                      <div className="flex gap-1 mt-2">
-                        {palette.colorPalettes.slice(0, 5).map((item, idx) => (
+              <div className="px-2">
+                <p className="text-xs font-medium leading-4 text-gray-11 dark:text-grayDark-11">
+                  Saved color palettes
+                </p>
+              </div>
+
+              {/* Palettes List */}
+              <div className="flex flex-col gap-3">
+                {(() => {
+                  const filteredPalettes = savedPalettes.filter((palette) =>
+                    palette.name.toLowerCase().includes(searchQuery.toLowerCase())
+                  );
+                  
+                  if (filteredPalettes.length === 0) {
+                    return (
+                      <div className="text-center py-8">
+                        <p className="text-xs text-gray-11 dark:text-grayDark-11">
+                          {searchQuery ? "No palettes found" : "No saved palettes yet"}
+                        </p>
+                      </div>
+                    );
+                  }
+                  
+                  return filteredPalettes.map((palette) => (
+                    <div
+                      key={palette.id}
+                      className="bg-white dark:bg-grayDark-1 flex flex-col gap-1 h-[72px] overflow-hidden pb-1.5 pt-1 px-1 rounded-2xl shadow-[0px_0px_0px_1px_rgba(0,0,0,0.1)] dark:shadow-[0px_0px_0px_1px_rgba(255,255,255,0.1)] cursor-pointer hover:opacity-90 transition-opacity group"
+                      onClick={() => onLoadPalette(palette)}
+                    >
+                      {/* Color Thumbnail */}
+                      <div className="bg-gray-100 dark:bg-grayDark-2 flex grow items-center overflow-hidden rounded-xl w-full min-h-0">
+                        {palette.colorPalettes.map((item, idx) => (
                           <div
                             key={idx}
-                            className="w-6 h-6 rounded-lg border border-black/10 dark:border-white/10 flex-shrink-0"
+                            className="flex-1 h-full min-w-0"
                             style={{ backgroundColor: item.color }}
                             title={item.color}
                           />
                         ))}
-                        {palette.colorPalettes.length > 5 && (
-                          <div className="w-6 h-6 rounded-lg border border-black/10 dark:border-white/10 flex items-center justify-center bg-black/5 dark:bg-white/5">
-                            <span className="text-xs text-gray-11 dark:text-grayDark-11">
-                              +{palette.colorPalettes.length - 5}
-                            </span>
-                          </div>
-                        )}
+                      </div>
+                      {/* Palette Name */}
+                      <div className="flex flex-col gap-1 items-center justify-center px-2 py-0 shrink-0 w-full">
+                        <p className="font-semibold leading-4 text-xs text-gray-11 dark:text-grayDark-11 truncate w-full text-center">
+                          {palette.name}
+                        </p>
                       </div>
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeletePalette(palette.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-red-500/20 transition-opacity"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-600" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  ));
+                })()}
+
+                {/* New Palette Button */}
+                <button
+                  onClick={handleSaveClick}
+                  className="bg-black/[0.05] dark:bg-white/[0.05] flex items-center justify-center px-2 py-1 rounded-xl w-full hover:bg-black/[0.08] dark:hover:bg-white/[0.08] transition-colors"
+                >
+                  <Palette className="w-3.5 h-3.5 text-gray-11 dark:text-grayDark-11" />
+                  <p className="text-sm font-medium leading-5 text-gray-11 dark:text-grayDark-11 ml-2">
+                    New palette
+                  </p>
+                </button>
+              </div>
             </div>
-          )}
+          </div>
+
+          {/* Trailing Section - Help & Support */}
+          <div className="flex flex-col gap-1">
+            <div className="flex gap-1 items-center">
+              <button className="flex items-center justify-center px-2 py-1 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                <HelpCircle className="w-5 h-5 text-gray-11 dark:text-grayDark-11" />
+                <p className="text-sm font-medium leading-5 text-gray-11 dark:text-grayDark-11 ml-1 tracking-[0.28px]">
+                  Help & Support
+                </p>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

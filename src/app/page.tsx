@@ -6,10 +6,19 @@ import { generateColorPalette, generateAccentPalette, generateGrayPalette } from
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import Color from "colorjs.io";
-import { Plus, Palette, FileText, ChevronDown, Bookmark } from "lucide-react";
+import { Plus, Palette, FileText, ChevronDown, Bookmark, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SavedPalettesSidebar } from "@/components/SavedPalettesSidebar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 interface ColorPaletteItem {
   id: string;
@@ -48,6 +57,8 @@ export default function Home() {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [exportPopoverOpen, setExportPopoverOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [paletteName, setPaletteName] = useState("");
   const [savedPalettes, setSavedPalettes] = useState<Array<{
     id: string;
     name: string;
@@ -572,6 +583,11 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  const handleSaveClick = () => {
+    setPaletteName("");
+    setSaveDialogOpen(true);
+  };
+
   const handleSavePalette = (name: string) => {
     const newPalette = {
       id: `palette-${Date.now()}`,
@@ -587,6 +603,9 @@ export default function Home() {
     const updated = [...savedPalettes, newPalette];
     setSavedPalettes(updated);
     localStorage.setItem("savedColorPalettes", JSON.stringify(updated));
+    setSaveDialogOpen(false);
+    setPaletteName("");
+    setSidebarOpen(true); // Open sidebar to show the saved palette
   };
 
   const handleLoadPalette = (palette: typeof savedPalettes[0]) => {
@@ -762,6 +781,49 @@ export default function Home() {
         }))}
       />
 
+      {/* Save Dialog */}
+      <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Color Palette</DialogTitle>
+            <DialogDescription>
+              Enter a name for this color palette combination.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              value={paletteName}
+              onChange={(e) => setPaletteName(e.target.value)}
+              placeholder="e.g., Brand Colors, Dark Theme"
+              className="w-full"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSavePalette(paletteName.trim());
+                }
+              }}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSaveDialogOpen(false);
+                setPaletteName("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => handleSavePalette(paletteName.trim())}
+              disabled={!paletteName.trim()}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Header */}
       <div className="sticky top-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 border-b border-black/[0.03] dark:border-white/[0.03] px-2 pt-3 pb-2">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
@@ -778,7 +840,7 @@ export default function Home() {
       </div>
 
       {/* Main Content */}
-      <div className={`flex-1 overflow-y-auto px-6 py-6 transition-all duration-300 ${sidebarOpen ? "lg:ml-80" : ""}`}>
+      <div className={`flex-1 overflow-y-auto px-6 py-6 transition-all duration-300 ${sidebarOpen ? "lg:ml-[196px]" : ""}`}>
         <div className="max-w-2xl mx-auto flex flex-col gap-4">
           {/* Title Section */}
           <div className="text-center flex flex-col gap-0.5">
@@ -829,11 +891,12 @@ export default function Home() {
       <div className="sticky bottom-0 z-10 backdrop-blur-sm bg-white/55 dark:bg-grayDark-1/55 border-t border-black/[0.03] dark:border-white/[0.03] px-3 py-3">
         <div className="max-w-2xl mx-auto flex gap-2">
           <Button
+            onClick={handleSaveClick}
             variant="secondary"
             className="flex-1 flex items-center justify-center gap-1 px-4 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-gray-11 dark:text-grayDark-11"
           >
-            <Palette className="w-5 h-5 opacity-75" />
-            <span className="text-sm font-medium">Generate swatches</span>
+            <Save className="w-5 h-5 opacity-75" />
+            <span className="text-sm font-medium">Save palette</span>
           </Button>
           <Popover open={exportPopoverOpen} onOpenChange={setExportPopoverOpen}>
             <PopoverTrigger asChild>
