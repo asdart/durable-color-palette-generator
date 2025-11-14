@@ -23,6 +23,64 @@ interface ColorCardProps {
   isDragging?: boolean;
 }
 
+// Map step index (0-11) to semantic token property name
+function getSemanticTokenProperty(stepIndex: number, isAlpha: boolean = false): string {
+  const step = stepIndex + 1; // Convert 0-based to 1-based
+  
+  if (isAlpha) {
+    const alphaMapping: Record<number, string> = {
+      1: "canvas-bg-alpha",
+      2: "canvas-bg-2-alpha",
+      3: "interactive-bg-alpha",
+      4: "interactive-bg-2-alpha",
+      5: "interactive-bg-3-alpha",
+      6: "border-alpha",
+      7: "border-2-alpha",
+      8: "border-3-alpha",
+      9: "solid-alpha",
+      10: "solid-2-alpha",
+      11: "foreground-subtle-alpha",
+      12: "foreground-alpha",
+    };
+    return alphaMapping[step] || `step-${step}-alpha`;
+  }
+  
+  const regularMapping: Record<number, string> = {
+    1: "canvas-bg",
+    2: "canvas-bg-2",
+    3: "interactive-bg",
+    4: "interactive-bg-2",
+    5: "interactive-bg-3",
+    6: "border",
+    7: "border-2",
+    8: "border-3",
+    9: "solid",
+    10: "solid-2",
+    11: "foreground-subtle",
+    12: "foreground",
+  };
+  return regularMapping[step] || `step-${step}`;
+}
+
+// Map color name to semantic token base name
+function getSemanticTokenBaseName(colorName: string): string {
+  const normalized = colorName.toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+  
+  // Map based on common patterns
+  if (normalized === "accent") return "accent";
+  if (normalized === "primary") return "primary";
+  if (normalized === "neutral") return "neutral";
+  if (normalized === "secondary") return "secondary";
+  if (normalized === "secondaryalt") return "secondary-alt";
+  if (normalized.startsWith("graphic")) {
+    const match = normalized.match(/graphic(\d+)/);
+    if (match) return `graphic-${match[1]}`;
+  }
+  
+  // Fallback: use normalized name
+  return normalized;
+}
+
 export function ColorCard({
   label,
   colorValue,
@@ -174,14 +232,17 @@ export function ColorCard({
                 />
                 {/* Tooltip */}
                 {hoveredColorIndex === index && (
-                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
-                    {color}
+                  <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-50 px-2 py-1.5 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg pointer-events-none flex flex-col items-center gap-0.5">
+                    <span className="font-semibold">{color}</span>
+                    <span className="text-[10px] opacity-75">
+                      semantics.{getSemanticTokenBaseName(colorName)}.{getSemanticTokenProperty(index)}
+                    </span>
                     <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-12 dark:border-t-grayDark-12"></div>
                   </div>
                 )}
                 {/* Copy Feedback */}
                 {copiedColorIndex === index && (
-                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
+                  <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-50 px-2 py-1.5 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
                     <Check className="w-3 h-3" />
                     Copied!
                   </div>
@@ -198,24 +259,46 @@ export function ColorCard({
               {palette.scaleAlpha.map((color, index) => (
                 <div key={index} className="flex flex-col gap-2 items-center flex-1 relative group">
                   <div
-                    className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0 cursor-pointer transition-transform hover:scale-105 relative"
-                    style={{ backgroundColor: color }}
+                    className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0 cursor-pointer transition-transform hover:scale-105 relative overflow-hidden"
                     draggable={false}
                     onMouseDown={(e) => e.stopPropagation()}
                     onMouseEnter={() => setHoveredAlphaIndex(index)}
                     onMouseLeave={() => setHoveredAlphaIndex(null)}
                     onClick={() => handleCopyColor(color, index, true)}
-                  />
+                  >
+                    {/* Checkerboard pattern for transparency visualization */}
+                    <div
+                      className="absolute inset-0 rounded-full"
+                      style={{
+                        backgroundImage: `
+                          linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
+                          linear-gradient(-45deg, #e5e5e5 25%, transparent 25%),
+                          linear-gradient(45deg, transparent 75%, #e5e5e5 75%),
+                          linear-gradient(-45deg, transparent 75%, #e5e5e5 75%)
+                        `,
+                        backgroundSize: '8px 8px',
+                        backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px',
+                      }}
+                    />
+                    {/* Color overlay with alpha */}
+                    <div
+                      className="absolute inset-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                  </div>
                   {/* Tooltip */}
                   {hoveredAlphaIndex === index && (
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
-                      {color}
+                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-50 px-2 py-1.5 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg pointer-events-none flex flex-col items-center gap-0.5">
+                      <span className="font-semibold">{color}</span>
+                      <span className="text-[10px] opacity-75">
+                        semantics.{getSemanticTokenBaseName(colorName)}.{getSemanticTokenProperty(index, true)}
+                      </span>
                       <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-12 dark:border-t-grayDark-12"></div>
                     </div>
                   )}
                   {/* Copy Feedback */}
                   {copiedAlphaIndex === index && (
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
+                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-50 px-2 py-1.5 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
                       <Check className="w-3 h-3" />
                       Copied!
                     </div>
