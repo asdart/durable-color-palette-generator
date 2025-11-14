@@ -4,7 +4,7 @@ import { GeneratePaletteResult } from "@/lib/generateColorPalette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ColorPicker } from "@/components/ui/color-picker";
-import { Trash2, Droplet, GripVertical } from "lucide-react";
+import { Trash2, Droplet, GripVertical, Check } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface ColorCardProps {
@@ -41,6 +41,10 @@ export function ColorCard({
   const [localColorValue, setLocalColorValue] = useState(
     colorValue.replace("#", "").toUpperCase()
   );
+  const [hoveredColorIndex, setHoveredColorIndex] = useState<number | null>(null);
+  const [hoveredAlphaIndex, setHoveredAlphaIndex] = useState<number | null>(null);
+  const [copiedColorIndex, setCopiedColorIndex] = useState<number | null>(null);
+  const [copiedAlphaIndex, setCopiedAlphaIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setLocalColorValue(colorValue.replace("#", "").toUpperCase());
@@ -61,19 +65,35 @@ export function ColorCard({
   };
 
   const handleDragStartWithCheck = (e: React.DragEvent) => {
-    // Don't start drag if clicking on interactive elements
+    // Don't start drag if clicking on interactive elements or color swatches
     const target = e.target as HTMLElement;
     if (
       target.tagName === "INPUT" ||
       target.tagName === "BUTTON" ||
       target.closest("button") ||
       target.closest("input") ||
-      target.closest('[role="button"]')
+      target.closest('[role="button"]') ||
+      target.closest('[style*="backgroundColor"]') // Color swatches
     ) {
       e.preventDefault();
       return;
     }
     onDragStart?.(e);
+  };
+
+  const handleCopyColor = async (color: string, index: number, isAlpha: boolean = false) => {
+    try {
+      await navigator.clipboard.writeText(color);
+      if (isAlpha) {
+        setCopiedAlphaIndex(index);
+        setTimeout(() => setCopiedAlphaIndex(null), 2000);
+      } else {
+        setCopiedColorIndex(index);
+        setTimeout(() => setCopiedColorIndex(null), 2000);
+      }
+    } catch (err) {
+      console.error("Failed to copy color:", err);
+    }
   };
 
   return (
@@ -138,19 +158,75 @@ export function ColorCard({
         )}
       </div>
       {palette && palette.scale && palette.scale.length > 0 && (
-        <div className="flex gap-1.5 items-center justify-between">
-          {palette.scale.map((color, index) => (
-            <div key={index} className="flex flex-col gap-2 items-center flex-1">
-              <div
-                className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0"
-                style={{ backgroundColor: color }}
-                title={`${index}: ${color}`}
-              />
-              <span className="text-xs font-medium text-gray-11 dark:text-grayDark-11 leading-4">
-                {index + 1}
-              </span>
+        <div className="flex flex-col gap-3">
+          {/* Regular Colors */}
+          <div className="flex gap-1.5 items-center justify-between">
+            {palette.scale.map((color, index) => (
+              <div key={index} className="flex flex-col gap-2 items-center flex-1 relative group">
+                <div
+                  className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0 cursor-pointer transition-transform hover:scale-105 relative"
+                  style={{ backgroundColor: color }}
+                  draggable={false}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onMouseEnter={() => setHoveredColorIndex(index)}
+                  onMouseLeave={() => setHoveredColorIndex(null)}
+                  onClick={() => handleCopyColor(color, index, false)}
+                />
+                {/* Tooltip */}
+                {hoveredColorIndex === index && (
+                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                    {color}
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-12 dark:border-t-grayDark-12"></div>
+                  </div>
+                )}
+                {/* Copy Feedback */}
+                {copiedColorIndex === index && (
+                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
+                    <Check className="w-3 h-3" />
+                    Copied!
+                  </div>
+                )}
+                <span className="text-xs font-medium text-gray-11 dark:text-grayDark-11 leading-4">
+                  {index + 1}
+                </span>
+              </div>
+            ))}
+          </div>
+          {/* Alpha Colors */}
+          {palette.scaleAlpha && palette.scaleAlpha.length > 0 && (
+            <div className="flex gap-1.5 items-center justify-between">
+              {palette.scaleAlpha.map((color, index) => (
+                <div key={index} className="flex flex-col gap-2 items-center flex-1 relative group">
+                  <div
+                    className="w-full h-8 rounded-full border-2 border-black/10 dark:border-white/10 flex-shrink-0 cursor-pointer transition-transform hover:scale-105 relative"
+                    style={{ backgroundColor: color }}
+                    draggable={false}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onMouseEnter={() => setHoveredAlphaIndex(index)}
+                    onMouseLeave={() => setHoveredAlphaIndex(null)}
+                    onClick={() => handleCopyColor(color, index, true)}
+                  />
+                  {/* Tooltip */}
+                  {hoveredAlphaIndex === index && (
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-gray-12 dark:bg-grayDark-12 text-white dark:text-grayDark-1 text-xs font-medium rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                      {color}
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-12 dark:border-t-grayDark-12"></div>
+                    </div>
+                  )}
+                  {/* Copy Feedback */}
+                  {copiedAlphaIndex === index && (
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-50 px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-lg shadow-lg whitespace-nowrap flex items-center gap-1 pointer-events-none">
+                      <Check className="w-3 h-3" />
+                      Copied!
+                    </div>
+                  )}
+                  <span className="text-xs font-medium text-gray-11 dark:text-grayDark-11 leading-4 opacity-60">
+                    α{index + 1}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>
